@@ -1,0 +1,17 @@
+QPushButton {
+
+    border: none;
+
+    padding: 10px;
+
+    text-align: left;
+
+    border-radius: 8px;
+
+}
+
+QPushButton:hover {
+
+    background: #303030;
+
+}

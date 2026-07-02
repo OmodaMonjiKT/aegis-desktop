@@ -1,0 +1,5 @@
+QMainWindow {
+
+    background: #121212;
+
+}

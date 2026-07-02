@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QApplication
 
 from app.ui.main_window import MainWindow
 from app.core.startup import initialize
+from app.core.theme import ThemeManager
 
 
 def main():
