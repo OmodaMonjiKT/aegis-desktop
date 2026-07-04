@@ -1,69 +1,118 @@
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QWidget, QLabel, QVBoxLayout
+from PySide6.QtWidgets import (
+    QWidget,
+    QVBoxLayout,
+    QHBoxLayout,
+    QTabWidget,
+)
 
-#update data start
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import QGridLayout, QVBoxLayout
 
-from app.widgets.info_card import InfoCard
-from app.services.system_service import SystemService
-#update data end
+from app.widgets.line_graph import LineGraph
+from app.widgets.system_info import SystemInfo
 
 class DashboardPage(QWidget):
-    def __init__(self):
+
+    def __init__(self, service):
         super().__init__()
 
-        self.service = SystemService()
+        # ---------------- SERVICE ----------------
+        self.service = service
 
-        self.cpu_card = InfoCard("CPU")
-        self.ram_card = InfoCard("RAM")
-        self.disk_card = InfoCard("Disk")
-        self.battery_card = InfoCard("Battery")
+        self.system_info = SystemInfo()
 
-        self.timer = QTimer()
+        # ---------------- GRAPHS ----------------
+        self.cpu_graph = LineGraph("CPU Usage")
+        self.ram_graph = LineGraph("RAM Usage")
+        self.disk_graph = LineGraph("Disk Usage")
+        self.net_graph = LineGraph("Network Download Speed")
 
+        # ---------------- UI ----------------
         self.setup_ui()
+
+        # ---------------- LIVE TIMER ----------------
         self.setup_timer()
 
+    # ==================================================
+    # UI SETUP
+    # ==================================================
     def setup_ui(self):
 
-        layout = QVBoxLayout(self)
+        self.main_layout = QVBoxLayout(self)
 
-        grid = QGridLayout()
+        # ================= TOP STATS ROW (optional cards later) =================
+        self.stats_row = QHBoxLayout()
 
-        grid.addWidget(self.cpu_card,0,0)
-        grid.addWidget(self.ram_card,0,1)
-        grid.addWidget(self.disk_card,0,2)
-        grid.addWidget(self.battery_card,0,3)
+        # If you have cards, enable later:
+        # self.stats_row.addWidget(self.cpu_card)
+        # self.stats_row.addWidget(self.ram_card)
+        # self.stats_row.addWidget(self.disk_card)
+        # self.stats_row.addWidget(self.battery_card)
 
-        layout.addLayout(grid)
-        layout.addStretch()
-    
+        self.main_layout.addLayout(self.stats_row)
+
+        # ================= TAB SYSTEM =================
+        self.tabs = QTabWidget()
+
+        # ---- CPU TAB ----
+        cpu_tab = QWidget()
+        cpu_layout = QVBoxLayout(cpu_tab)
+        cpu_layout.addWidget(self.cpu_graph)
+        self.tabs.addTab(cpu_tab, "CPU")
+
+        # ---- RAM TAB ----
+        ram_tab = QWidget()
+        ram_layout = QVBoxLayout(ram_tab)
+        ram_layout.addWidget(self.ram_graph)
+        self.tabs.addTab(ram_tab, "RAM")
+
+        # ---- DISK TAB ----
+        disk_tab = QWidget()
+        disk_layout = QVBoxLayout(disk_tab)
+        disk_layout.addWidget(self.disk_graph)
+        self.tabs.addTab(disk_tab, "DISK")
+
+        # ---- NETWORK TAB ----
+        net_tab = QWidget()
+        net_layout = QVBoxLayout(net_tab)
+        net_layout.addWidget(self.system_info)
+        self.tabs.addTab(net_tab, "SYSTEM INFO")
+
+        # ADD TABS TO MAIN LAYOUT
+        self.main_layout.addWidget(self.tabs)
+
+    # ==================================================
+    # TIMER SETUP
+    # ==================================================
     def setup_timer(self):
-
-        self.timer.timeout.connect(self.update_cards)
-
+        self.timer = QTimer()
+        self.timer.timeout.connect(self.update_live_data)
         self.timer.start(1000)
+        print("TIMER STARTED")   # 1 second interval
 
-        self.update_cards()
+    # ==================================================
+    # LIVE DATA UPDATE LOOP
+    # ==================================================
+    def update_live_data(self):
+        # -------- CPU --------
+        cpu = self.service.get_cpu_usage()
+        self.cpu_graph.update_value(cpu)
 
-    def update_cards(self):
+        # -------- RAM --------
+        ram = self.service.get_memory_usage()
+        self.ram_graph.update_value(ram)
 
-        self.cpu_card.set_value(
-            f"{self.service.get_cpu_usage()} %"
-        )
+        # -------- DISK --------
+        disk = self.service.get_disk_usage()
+        self.disk_graph.update_value(disk)
 
-        self.ram_card.set_value(
-            f"{self.service.get_memory_usage()} %"
-        )
+        # -------- NETWORK --------
+        try:
+            net = self.service.net.get_speed()
 
-        self.disk_card.set_value(
-            f"{self.service.get_disk_usage()} %"
-        )
+            down = net["download"]
+            up = net["upload"]
 
-        battery = self.service.get_battery()
+            self.net_graph.update_value(down)
 
-        if battery is None:
-            self.battery_card.set_value("N/A")
-        else:
-            self.battery_card.set_value(f"{battery:.2f}%")
+        except Exception as e:
+            print("NET ERROR:", e)

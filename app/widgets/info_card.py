@@ -25,3 +25,10 @@ class InfoCard(QWidget):
 
     def set_value(self, value):
         self.value.setText(str(value))
+
+    def set_color(self, color):
+        self.value.setStyleSheet(f"""
+            color: {color};
+            font-size: 24px;
+            font-weight: bold;
+        """)

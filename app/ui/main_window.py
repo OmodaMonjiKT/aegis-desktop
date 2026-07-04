@@ -16,12 +16,13 @@ from app.pages.monitor_page import MonitorPage
 from app.pages.network_page import NetworkPage
 from app.pages.files_page import FilesPage
 from app.pages.settings_page import SettingsPage
+from app.services.system_service import SystemService
 
 
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
-
+        self.service = SystemService()
         self.setup_window()
         self.setup_ui()
         self.connect_signals()
@@ -49,13 +50,13 @@ class MainWindow(QMainWindow):
         # Sidebar
         self.sidebar = Sidebar()
         self.content_layout.addWidget(self.sidebar)
-        
+          # Initialize the service here
 
         # Stacked Widget for Pages
         self.stack = QStackedWidget()
 
 
-        self.dashboard_page = DashboardPage()
+        self.dashboard_page = DashboardPage(self.service)
         self.monitor_page = MonitorPage()
         self.network_page = NetworkPage()
         self.files_page = FilesPage()
